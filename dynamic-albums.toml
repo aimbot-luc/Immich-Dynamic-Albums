@@ -1,0 +1,43 @@
+# Only me and my partner. No other people in the photo.
+["⚡ Me & Partner only"]
+filter = 'person:"Me" AND person:"Partner" STRICT'
+
+# Photos of me or my partner. Others may be in the photo.
+["⚡ Me or Partner"]
+filter = 'person:"Me" OR person:"Partner"'
+
+# Me, without my partner. Others may be in the photo.
+["⚡ Me without Partner"]
+filter = 'person:"Me" AND NOT person:"Partner"'
+
+# Baby with me, or baby with my partner, and nobody else.
+["⚡ Baby + Me or Baby + Partner, nobody else"]
+filter = '(person:"Baby" AND person:"Me" STRICT) OR (person:"Baby" AND person:"Partner" STRICT)'
+
+# Vacation photos with only me in them.
+["⚡ Vacation, only me"]
+filter = 'person:"Me" AND tag:"vacation" STRICT'
+
+# Scouting or camp photos, but not auto.
+["⚡ Scouting or camp, not auto"]
+filter = '(tag:"scouting" OR tag:"kamp") AND NOT tag:"auto"'
+
+# Favorites taken in Italy.
+["⚡ Italy favorites"]
+filter = 'country:"Italy" AND FAVORITE'
+
+# Me in Amsterdam, without my partner.
+["⚡ Amsterdam without Partner"]
+filter = 'person:"Me" AND city:"Berlin" AND NOT person:"Partner"'
+
+# All photos tagged with nested tag: "scouting/summercamp/2018"
+["⚡ Scouting summercamp 2018"]
+filter = 'tag:"scouting/summercamp/2018"'
+
+# Everything from summer 2024.
+["⚡ Summer 2024"]
+filter = 'dateBetween:"2024-06-01..2024-08-31"'
+
+# A person referenced by UUID (for hidden people, or to avoid name clashes).
+["⚡ Me & Friend only"]
+filter = 'person:"Me" AND person:"3f2b9c7e-1a5d-4e8b-9c2f-5d6e7b8b9c0d" STRICT'

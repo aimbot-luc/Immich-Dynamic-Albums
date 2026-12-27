@@ -1,0 +1,18 @@
+services:
+
+    immich-dynamic-albums:
+        image: ghcr.io/aimbot-luc/immich-dynamic-albums:latest
+        restart: unless-stopped
+        volumes:
+            - ./dynamic-albums.toml:/config/dynamic-albums.toml:ro
+        environment:
+            # Replace "immich-server" with yours
+            IMMICH_URL: http://immich-server:2283
+            # Required: set in your .env or past it directly
+            IMMICH_API_KEY: ${IMMICH_API_KEY:?IMMICH_API_KEY is required}
+            # Path inside container. Don't change unless changed above
+            CONFIG_FILE: /config/dynamic-albums.toml
+            # Sync every X minutes (0 = run once and exit); set via env
+            SCHEDULE_INTERVAL: ${SCHEDULE_INTERVAL:-60}
+            # Delay the first run, in seconds (e.g. to wait for Immich to boot)
+            START_DELAY: ${START_DELAY:-30}
