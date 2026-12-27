@@ -1,10 +1,10 @@
 # Immich Dynamic Albums
 
-Create [Immich](https://immich.app) albums that update themselves. For each album you write a filter rule in a TOML file, and the script keeps the album in sync with the photos that match. For example: "Only me and my partner, during summer 2024, in Spain"
+Create [Immich](https://immich.app) albums that update themselves. For each album you write a filter rule in a TOML file, and the script keeps the album in sync with the photos that match. For example an album with photos of "Me or my partner during summer vacation 2024 in Spain":
 
 ```toml
-["Me & Partner vacation Spain 2024"]
-filter = '(person:"Me" AND person:"Partner" STRICT) AND country:"Spain" AND dateBetween:"2024-06-01..2024-08-31"'
+["Me or Partner vacation Spain 2024"]
+filter = '(person:"Me" OR person:"Partner") AND country:"Spain" AND dateBetween:"2024-06-01..2024-08-31"'
 ```
 
 This project is based on [kvalev/immich-dynamic-albums](https://github.com/kvalev/immich-dynamic-albums). Thanks to kvalev for the original work.
@@ -18,15 +18,15 @@ There are two distinct ways to use it:
 - Filter by people (name or UUID), tags, country, state, city, favorites and date ranges
 - Combine rules with `AND`, `OR`, `NOT` and `( )`
 - `STRICT` to allow only the people you name, no other people allowed
-- Readable TOML config, one album per table
+- Readable TOML config, one album per table `[ ]`
 - Creates missing albums and updates the ones already made
 - Runs on a schedule, no cron needed
-- Tested on Immich version V4.0.1
+- Tested on Immich version V3.4.x and V4.0.x
 
 ## Requirements
 - Python 3.11 or newer for CLI use. The Docker image bundles Python 3.12
-- PIP
-- Immich v1.127.0 or newer
+- PIP: installs the script's Python dependencies (automatic when using the Docker image)
+- An Immich instance
 - An Immich API key with the permissions listed in [Create an Immich API key](#create-an-immich-api-key)
 
 ## Create an Immich API key
@@ -60,7 +60,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-When the requirements are installed, create a dynamic-albums.toml file. See the [examples](#Examples) for a quick start. Edit and run the following command to create and update the Immich albums once:
+Once the requirements are installed, create or edit the provided `dynamic-albums.toml` file to your needs. See the [examples](#Examples) for a quick start. Run the following command to create and update the Immich albums once:
 
 ```bash
 python ./dynamic-albums.py --immich-url http://<IP/URL>:2283 --immich-api-key <API_KEY> --config-file ./dynamic-albums.toml
@@ -75,7 +75,7 @@ python ./dynamic-albums.py --immich-url http://<IP/URL>:2283 --immich-api-key <A
 Each argument can also be set through an environment variable: `IMMICH_URL`, `IMMICH_API_KEY`, `CONFIG_FILE`, plus `SCHEDULE_INTERVAL` (minutes) and `START_DELAY` (seconds) for scheduled runs. See [Installation Docker](#installation-docker).
 
 ## Installation Docker
-Add the service below to your Immich compose file, so the container can reach Immich over the same Docker network. `dynamic-albums.py` has a built-in timer, so no cron is needed:
+Add the service below to your Immich compose file:
 
 ```yaml
 services:
@@ -95,6 +95,15 @@ services:
             SCHEDULE_INTERVAL: ${SCHEDULE_INTERVAL:-1440}
             # Delay the first run, in seconds (e.g. to wait for Immich to boot)
             START_DELAY: ${START_DELAY:-30}
+```
+
+```ini
+# API key of immich-dynamic-albums
+IMMICH_API_KEY=<YOUR_API_KEY_HERE>
+
+..
+
+Other Immich variables
 ```
 
 | Variable            | Meaning                                                             | Default                                     |
@@ -119,6 +128,7 @@ filter = '<KEYWORDS AND MODIFIERS>'
 
 - Always quote album names, for example `["Me & Partner"]`.
 - Wrap the filter in single quotes so the double quotes inside it are kept.
+- Use a unique album name: if the name matches an existing album, the script will modify that album to fit your filter. See [Unique album names](#unique-album-names).
 
 ### Filter keywords
 
@@ -158,13 +168,13 @@ A `STRICT` group with no `person:` in it only matches photos with no people at a
 ### Examples
 
 ```toml
+# Photos of me and my partner. Others may be in the photo.
+["⚡ Me & Partner"]
+filter = 'person:"Me" AND person:"Partner"'
+
 # Only me and my partner. No other people in the photo.
 ["⚡ Me & Partner only"]
 filter = 'person:"Me" AND person:"Partner" STRICT'
-
-# Photos of me or my partner. Others may be in the photo.
-["⚡ Me or Partner"]
-filter = 'person:"Me" OR person:"Partner"'
 
 # Me, without my partner. Others may be in the photo.
 ["⚡ Me without Partner"]
@@ -178,9 +188,9 @@ filter = '(person:"Baby" AND person:"Me" STRICT) OR (person:"Baby" AND person:"P
 ["⚡ Vacation, only me"]
 filter = 'person:"Me" AND tag:"vacation" STRICT'
 
-# Scouting or camp photos, but not auto.
-["⚡ Scouting or camp, not auto"]
-filter = '(tag:"scouting" OR tag:"kamp") AND NOT tag:"auto"'
+# Scouting and/or outdoor photos, without car.
+["⚡ Scouting and outdoor photos, no car"]
+filter = '(tag:"scouting" OR tag:"outdoor") AND NOT tag:"car"'
 
 # Favorites taken in Italy.
 ["⚡ Italy favorites"]
@@ -200,7 +210,7 @@ filter = 'dateBetween:"2024-06-01..2024-08-31"'
 
 # A person referenced by UUID (for hidden people).
 ["⚡ Me & Friend only"]
-filter = 'person:"Me" AND person:"3f2b9c7e-1a5d-4e8b-9c2f-5d6e7b8b9c0d" STRICT'
+filter = 'person:"Me" AND person:"3d2b8c7e-1a5d-4e8b-9c2f-5d6e7b8b9c0d" STRICT'
 ```
 
 ### Behaviour
@@ -214,7 +224,7 @@ filter = 'person:"Me" AND person:"3f2b9c7e-1a5d-4e8b-9c2f-5d6e7b8b9c0d" STRICT'
 - When the parent tag is used to create an album, all sub-tags are included because of how Immich’s tag search works.
 - Dates use the calendar day Immich shows for each photo. Both ends of a range are included.
 - Favorites belong to the account that owns the API key.
-- Filters that use only `NOT` or only dates scan the entire library, which can be slow for large libraries.
+- Filters that use only `NOT` or only dates scan the entire library, which can be slow for extremely large libraries.
 
 ### Troubleshooting
 
@@ -230,8 +240,14 @@ filter = 'person:"Me" AND person:"3f2b9c7e-1a5d-4e8b-9c2f-5d6e7b8b9c0d" STRICT'
 | `403 Forbidden`                                     | The API key is missing a permission. Compare it with the table in [Create an Immich API key](#create-an-immich-api-key). |
 
 ## Suggestions and FAQ
+### Unique album names
+**Warning:** do not reuse the name of an existing album for a dynamic album. The script syncs albums to match the filter exactly, so any photo in the existing album that doesn't match the filter will be removed from it. Using [icons](#icons) helps with creating unique names.
+
+### Icons
+Add an icon to the beginning of each dynamic album’s name, for example ⚡, 🔗, or ⚙️. This makes it easy to see in the Immich UI which albums are dynamic.
+
 ### Album descriptions
-Also save the album description as a comment in the TOML file. When you remove and regenerate dynamic albums, it is easy to forget the original description. This comment provides a backup.
+Also save the album description as a comment in the `.toml` file. When you remove and regenerate dynamic albums, it is easy to forget the original description. This comment provides a backup.
 
 ```toml
 # Vacation Austria with Me & Partner | Hilton Garden, Innsbruck, Austria | August 2025
@@ -239,21 +255,21 @@ Also save the album description as a comment in the TOML file. When you remove a
 filter = 'tag:"vacation/2025/austria" AND (person:"Me" OR person:"Partner")'
 ```
 
-### Icons
-Add an icon to the beginning of each dynamic album’s name, for example ⚡, 🔗, or ⚙️. This makes it easy to see in the Immich UI which albums are dynamic.
-
 ### TOML config help
-Overwhelmed by the config or need to create many albums? Copy the whole `README.md` file into a chatbot or LLM and ask it to generate a config based on your needs.
+Overwhelmed by the config or need to create many albums? Copy the whole `README.md` file into a chatbot/LLM and ask it to generate a config based on your needs.
 
 ### Exclude sub-tags from an album
 If you have photos tagged with `vacation`, you can’t easily create an album with only `vacation` photos because Immich’s tag search also includes all sub-tags. As a workaround, exclude the sub-tags explicitly with `AND NOT`. For example:
-`filter = 'tag:"vacation" AND NOT tag:"vacation/places" AND NOT tag:"vacation/summer" AND NOT tag:"vacation/winter"'`.
+`filter = 'tag:"vacation" AND NOT tag:"vacation/places" AND NOT tag:"vacation/summer" AND NOT tag:"vacation/winter" AND NOT ...'`
 
 ### How can I find the country, state, and city values?
-In Immich, add the desired location to a test image. To remove it again, enter 0 for both latitude and longitude.
+Upload a disposable image to Immich and add the location via the map, then click confirm. The image now shows the country, state, and city which now can be copied into your filter. The temporary image can be removed again.
 
 ### Can I trust this code?
-Review the code yourself or ask an LLM to review it if you have concerns. Configure the API key with only the required permissions, as shown [here](#create-an-immich-api-key).
+Review the code yourself or ask an LLM to review it if you have concerns. Configure the API key with only the required permissions, as shown [here](#create-an-immich-api-key). With the correct permissions, the script can't delete or modify photos, it can only add or remove them within albums it manages.
+
+### Use at your own risk
+I take no responsibility for photos removed from your existing albums. For example, if a dynamic album is given the same name as an existing one and the script is then run. 
 
 ## Credits
 - [kvalev/immich-dynamic-albums](https://github.com/kvalev/immich-dynamic-albums): the original project this one is based on
