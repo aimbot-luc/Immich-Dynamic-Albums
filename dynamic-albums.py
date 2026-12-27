@@ -481,7 +481,6 @@ def sync_albums(args):
     tag_value_to_id = dict((t["value"], t["id"]) for t in tags)
 
     for album_name, config in configs.items():
-        print(f"Processing album {album_name}")
 
         if not isinstance(config, dict) or "filter" not in config:
             raise ValueError(f"Album {album_name!r} needs a 'filter' key")
@@ -550,19 +549,21 @@ def sync_albums(args):
         album_assets_ids = immich.get_album_assets_ids(album_id)
 
         # calculate assets missing from the album and assets which should be removed from it
-        album_missing_assets_ids = list(set(search_assets_ids) - set(album_assets_ids))
-        album_extra_assets_ids = list(set(album_assets_ids) - set(search_assets_ids))
+        album_added_assets_ids = list(set(search_assets_ids) - set(album_assets_ids))
+        album_removed_assets_ids = list(set(album_assets_ids) - set(search_assets_ids))
 
-        print(f"Missing assets: {len(album_missing_assets_ids)}")
-        print(f"Extra assets: {len(album_extra_assets_ids)}")
+        if album_removed_assets_ids:
+            immich.delete_assets_from_album(album_id, album_removed_assets_ids)
 
-        if album_extra_assets_ids:
-            immich.delete_assets_from_album(album_id, album_extra_assets_ids)
+        if album_added_assets_ids:
+            immich.add_assets_to_album(album_id, album_added_assets_ids)
+        print(
+            f"{album_name} | "
+            f"Added to album: {len(album_added_assets_ids)}, "
+            f"Removed from album: {len(album_removed_assets_ids)}"
+        )
 
-        if album_missing_assets_ids:
-            immich.add_assets_to_album(album_id, album_missing_assets_ids)
-
-        print("Done")
+        print("Succes!")
 
 
 def parse_args():
