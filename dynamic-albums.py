@@ -563,7 +563,7 @@ def sync_albums(args):
             f"Removed from album: {len(album_removed_assets_ids)}"
         )
 
-        print("Succes!")
+        print("Success!")
 
 
 def parse_args():

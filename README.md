@@ -92,7 +92,7 @@ services:
             # Path inside the container. Don’t change this unless you also change the volume mount above
             CONFIG_FILE: /config/dynamic-albums.toml
             # Sync every X minutes (0 = run once and exit); set via env
-            SCHEDULE_INTERVAL: ${SCHEDULE_INTERVAL:-1440}
+            SCHEDULE_INTERVAL: ${SCHEDULE_INTERVAL:-60}
             # Delay the first run, in seconds (e.g. to wait for Immich to boot)
             START_DELAY: ${START_DELAY:-30}
 ```
@@ -110,8 +110,8 @@ Other Immich variables
 | ------------------- | ------------------------------------------------------------------- | ------------------------------------------- |
 | `IMMICH_URL`        | URL of your Immich server (can also be the internal Docker address) | `http://immich-server:2283`                 |
 | `IMMICH_API_KEY`    | Your Immich API key                                                 | none, the stack refuses to start without it |
-| `CONFIG_FILE`       | Path to the `config.toml` inside the container                      | none, create it first                       |
-| `SCHEDULE_INTERVAL` | Sync every X minutes; `0` = run once and exit                       | `1440` (daily)                              |
+| `CONFIG_FILE`       | Path to the `config.toml` inside the container                      | `/config/dynamic-albums.toml`               |
+| `SCHEDULE_INTERVAL` | Sync every X minutes; `0` = run once and exit                       | `60` (hourly)                               |
 | `START_DELAY`       | Seconds to wait before the first run (useful while Immich boots)    | `30`                                        |
 
 ## TOML configuration
