@@ -96,6 +96,7 @@ services:
             # Delay the first run, in seconds (e.g. to wait for Immich to boot)
             START_DELAY: ${START_DELAY:-30}
 ```
+And the API key to `.env`:
 
 ```ini
 # API key of immich-dynamic-albums
